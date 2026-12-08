@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cupones de Amor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tierno, juguetón, un regalo de Pedrito para Carlita.
+   IDEA: una tira de boletos de feria canjeables, estilo 8 bits.
+   PICTURE: los propios cupones, grandes, con borde troquelado.
+   COLOUR and TYPE: ciruela + rosa chicle + durazno; Press Start 2P en títulos, Nunito en el texto.
+   LAYOUT: encabezado corto, grilla de cupones, diálogo al canjear. */
+:root{--bg:#2b1b4a;--bg2:#4a2559;--pink:#ff5c9a;--peach:#ffb38a;--paper:#fff0f6;--ink:#3b1f47;--used:#b9a5c2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#9b3c7a 0,var(--bg2) 35%,var(--bg) 80%);background-attachment:fixed;color:var(--paper);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+</style>
+</head>
+<body>
+<style>
+header{text-align:center;padding:36px 16px 10px}
+.px{font-family:"Press Start 2P",monospace}
+h1{font-size:clamp(18px,5vw,30px);line-height:1.4;margin:0 0 12px;color:#ffd1e3;text-shadow:3px 3px 0 #b02a63;text-wrap:balance}
+.sub{max-width:520px;margin:0 auto;opacity:.9}
+.hearts{font-size:22px;color:var(--pink);letter-spacing:6px;margin-bottom:8px;animation:bob 2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.count{display:inline-block;margin-top:14px;font-size:10px;background:rgba(255,255,255,.12);padding:8px 12px;border-radius:20px}
+</style>
+<header>
+  <div class="hearts px">♥ ♥ ♥</div>
+  <h1 class="px">Cupones de Amor</h1>
+  <p class="sub">Para Carlita, mi wawita. Cada cupón es una promesa. Elige uno, canjéalo y a Pedrito le llega el aviso al tiro.</p>
+  <span class="count px" id="count"></span>
+</header>
+
+<style>
+main{max-width:1000px;margin:0 auto;padding:16px max(4vw,14px) 40px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:18px}
+.cp{position:relative;background:var(--paper);color:var(--ink);border-radius:12px;padding:18px 18px 16px 74px;box-shadow:0 6px 0 #b02a63;display:flex;flex-direction:column;gap:6px;
+  -webkit-mask:radial-gradient(circle 9px at 56px 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle 9px at 56px 100%,#0000 98%,#000) bottom/100% 51% no-repeat;
+  mask:radial-gradient(circle 9px at 56px 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle 9px at 56px 100%,#0000 98%,#000) bottom/100% 51% no-repeat}
+.cp::before{content:"";position:absolute;left:56px;top:14px;bottom:14px;border-left:3px dashed #f3b6cf}
+.ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:34px;height:30px;image-rendering:pixelated}
+.cp h2{font-size:15px;line-height:1.45;margin:0;font-family:"Press Start 2P",monospace;font-size:11px;color:#c22a64}
+.cp p{margin:0;font-size:15px;line-height:1.45}
+.uses{font-size:12px;opacity:.7}
+.cp button{align-self:flex-start;margin-top:6px;font:10px "Press Start 2P",monospace;background:var(--pink);color:#fff;border:0;border-radius:8px;padding:12px 14px;min-height:44px;box-shadow:0 4px 0 #b02a63;cursor:pointer}
+.cp button:active{transform:translateY(3px);box-shadow:0 1px 0 #b02a63}
+.cp button:focus-visible,.dlg button:focus-visible,.dlg textarea:focus-visible,.dlg input:focus-visible{outline:3px solid var(--peach);outline-offset:3px}
+.cp.used{background:#eadff0;box-shadow:0 6px 0 #7d5a8c}
+.cp.used h2{color:#7d5a8c}.cp.used button{display:none}
+.stamp{display:none;position:absolute;right:12px;bottom:10px;transform:rotate(-12deg);border:3px solid #c22a64;color:#c22a64;border-radius:6px;padding:4px 6px;font:8px/1.5 "Press Start 2P",monospace;text-align:center;background:rgba(255,240,246,.8)}
+.cp.used .stamp{display:block}
+</style>
+<main id="list"></main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(26,13,32,.78);display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+.ov.show{display:flex}
+.dlg{background:var(--paper);color:var(--ink);border:4px solid var(--pink);border-radius:12px;padding:20px;max-width:420px;width:100%;box-shadow:0 8px 0 #b02a63;text-align:center}
+.dlg h3{font:12px/1.6 "Press Start 2P",monospace;color:#c22a64;margin:0 0 10px}
+.dlg p{margin:0 0 12px}
+.dlg input{width:100%;font:20px Nunito,sans-serif;text-align:center;letter-spacing:6px;border:2px solid #f3b6cf;border-radius:8px;padding:10px;margin-bottom:14px}
+.dlg textarea{width:100%;font:16px Nunito,sans-serif;border:2px solid #f3b6cf;border-radius:8px;padding:10px;resize:vertical;min-height:70px;margin-bottom:14px}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.dlg button{font:10px "Press Start 2P",monospace;border:0;border-radius:8px;padding:12px 14px;min-height:44px;cursor:pointer}
+.ok{background:var(--pink);color:#fff;box-shadow:0 4px 0 #b02a63}
+.no{background:#eadff0;color:var(--ink);box-shadow:0 4px 0 #b9a5c2}
+footer{text-align:center;padding:10px 16px 34px;font-size:13px;opacity:.7}
+footer button{background:none;border:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;min-height:44px}
+</style>
+<div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dT">
+  <h3 id="dT"></h3><p id="dP"></p>
+  <input id="dPin" type="password" inputmode="numeric" autocomplete="off" placeholder="Código secreto" aria-label="Código secreto">
+  <textarea id="dM" placeholder="¿Algo que quieras decirle a Pedrito? (por ejemplo, cuándo lo quieres)"></textarea>
+  <div class="row"><button class="no" id="dNo">Mejor no</button><button class="ok" id="dOk">¡Canjear!</button></div>
+</div></div>
+<footer>Hecho con amor por Pedrito ♥ <br><button id="reset">Reiniciar cupones (solo Pedrito)</button></footer>
+
+<script>
+{
+// ===== CONFIGURACIÓN =====
+const NTFY_TOPIC = 'pedrito-carlita-cupones-92d20bfe';   // suscríbete a este tema en la app ntfy
+const NTFY_SERVER = 'https://ntfy.sh';
+const RESET_PIN = '2512';   // código secreto para reiniciar los cupones (cámbialo por el tuyo)
+// Cupones: título, descripción y cuántas veces se puede usar
+const CUPONES = [
+  {id:'abrazo',  t:'Abrazo de 5 minutos', d:'Un abrazo largo, apretadito y sin apuro.', u:3},
+  {id:'masaje',  t:'Masaje de espalda', d:'Masajito relajante, con todo el cariño.', u:2},
+  {id:'peli',    t:'Tú eliges la peli', d:'Cualquier película, y yo no reclamo ni un poquito.', u:2},
+  {id:'yourname',t:'Ver Your Name otra vez', d:'Juntitos, con cabritas y el hilo rojo en la muñeca.', u:1},
+  {id:'cita',    t:'Cita sorpresa', d:'Yo planeo todo, tú solo te preparas.', u:1},
+  {id:'desayuno',t:'Desayuno en la cama', d:'Te despierto con desayuno y besitos.', u:1},
+  {id:'comida',  t:'Te cocino tu favorita', d:'Tu comida favorita, hecha por mí con amor.', u:1},
+  {id:'salida',  t:'Salida a comer', d:'Vamos a comer lo que tú quieras, invito yo.', u:1},
+  {id:'mimos',   t:'Tarde de mimos', d:'Una tarde entera de regaloneo, sin celular.', u:2},
+  {id:'serie',   t:'Maratón de series', d:'Tú eliges la serie, yo pongo las frazadas.', u:1},
+  {id:'razon',   t:'Tienes la razón', d:'Úsalo en cualquier discusión y ganas automáticamente.', u:1},
+  {id:'perdon',  t:'Perdón express', d:'Termina cualquier enojo al instante con un abrazo.', u:2},
+  {id:'deseo',   t:'Deseo libre', d:'Lo que tú quieras (dentro de lo posible, jaja).', u:1},
+];
+// =========================
+
+const KEY='cupones-carlita-v1';
+let st={};try{st=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=ts=>new Date(ts).toLocaleDateString('es-CL',{day:'numeric',month:'short'});
+const heart=`<svg class="ic" viewBox="0 0 7 6" shape-rendering="crispEdges"><path fill="#ff3b6f" d="M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z"/><path fill="#fff" d="M1 1h1v1H1z"/></svg>`;
+const list=document.getElementById('list'),count=document.getElementById('count');
+function render(){
+  let left=0;
+  list.innerHTML=CUPONES.map(c=>{const used=(st[c.id]||[]).length,rest=c.u-used;left+=Math.max(rest,0);const done=rest<=0,last=(st[c.id]||[]).slice(-1)[0];
+    return `<article class="cp${done?' used':''}">${heart}<span class="stamp">CANJEADO<br>${last?esc(fmt(last)):''}</span>
+      <h2>${esc(c.t)}</h2><p>${esc(c.d)}</p><span class="uses">${done?'Ya lo usaste ♥':rest===1?'Queda 1 uso':'Quedan '+rest+' usos'}</span>
+      <button data-id="${esc(c.id)}">Canjear</button></article>`}).join('');
+  count.textContent=left+' cupones disponibles';
+}
+render();
+
+const ov=document.getElementById('ov'),dT=document.getElementById('dT'),dP=document.getElementById('dP'),dM=document.getElementById('dM'),dOk=document.getElementById('dOk'),dPin=document.getElementById('dPin'),dNo=document.getElementById('dNo');
+let cur=null,mode='redeem';
+function open(t,p,okTxt,showMsg,pin){dT.textContent=t;dP.textContent=p;dOk.textContent=okTxt;dOk.disabled=false;dM.style.display=showMsg?'':'none';dM.value='';dPin.style.display=pin?'':'none';dPin.value='';dNo.style.display='';ov.classList.add('show');(pin?dPin:showMsg?dM:dOk).focus()}
+function close(){ov.classList.remove('show');cur=null}
+list.addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;cur=CUPONES.find(c=>c.id===b.dataset.id);mode='redeem';
+  open('¿Canjear este cupón?','"'+cur.t+'" — a Pedrito le llegará un aviso.','¡Canjear!',true)});
+dNo.addEventListener('click',close);
+ov.addEventListener('click',e=>{if(e.target===ov)close()});
+dPin.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();dOk.click()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('show'))close()});
+document.getElementById('reset').addEventListener('click',()=>{mode='reset';open('Solo para Pedrito','Escribe el código secreto para recargar todos los cupones.','Reiniciar',false,true)});
+
+dOk.addEventListener('click',async()=>{
+  if(mode==='done'){close();return}
+  if(mode==='reset'){if(dPin.value!==RESET_PIN){dP.textContent='Código incorrecto… ¡nada de trampa, wawita! ♥';dPin.value='';dPin.focus();return}
+    st={};save();render();mode='done';dT.textContent='¡Cupones recargados! ♥';dP.textContent='Todos los cupones están disponibles otra vez.';dPin.style.display='none';dNo.style.display='none';dOk.textContent='¡Yupi!';dOk.focus();return}
+  const c=cur,msg=dM.value.trim();dOk.disabled=true;dOk.textContent='Enviando…';
+  try{
+    // JSON al servidor raíz: evita encabezados especiales y acepta emojis
+    const r=await fetch(NTFY_SERVER+'/',{method:'POST',body:JSON.stringify({topic:NTFY_TOPIC,title:'💌 Carlita canjeó un cupón',message:'🎟 '+c.t+(msg?'\n\n💬 "'+msg+'"':''),tags:['heart','gift'],priority:4})});
+    if(!r.ok)throw new Error(r.status);
+    (st[c.id]=st[c.id]||[]).push(Date.now());save();render();
+    mode='done';dT.textContent='¡Cupón canjeado! ♥';dP.textContent='Pedrito ya recibió el aviso de "'+c.t+'". Prepárate…';dM.style.display='none';dNo.style.display='none';dOk.disabled=false;dOk.textContent='¡Yupi!';dOk.focus();
+  }catch(err){
+    dOk.disabled=false;dOk.textContent='Intentar otra vez';dP.textContent='No se pudo avisar a Pedrito. Revisa tu internet e inténtalo de nuevo (el cupón sigue disponible).';
+  }
+});
+}
+</script>
+</body>
+</html>
