@@ -146,8 +146,12 @@ dOk.addEventListener('click',async()=>{
       if(!r.ok)throw new Error('HTTP '+r.status)}
     catch(e1){err=e1.message;
       // 2) respaldo: JSON al servidor raíz
-      const r2=await fetch(NTFY_SERVER+'/',{method:'POST',body:JSON.stringify({topic:NTFY_TOPIC,title,message:body,tags:['heart','gift'],priority:4})}).catch(e=>{throw new Error(err+' / '+e.message)});
-      if(!r2.ok)throw new Error(err+' / HTTP '+r2.status)}
+      try{const r2=await fetch(NTFY_SERVER+'/',{method:'POST',body:JSON.stringify({topic:NTFY_TOPIC,title,message:body,tags:['heart','gift'],priority:4})});
+        if(!r2.ok)throw new Error('HTTP '+r2.status)}
+      catch(e2){err+=' / '+e2.message;
+        // 3) último recurso: envío "a ciegas" (no-cors), que el navegador no bloquea por seguridad
+        await fetch(NTFY_SERVER+'/'+encodeURIComponent(NTFY_TOPIC)+'/publish?title='+encodeURIComponent(title)+'&message='+encodeURIComponent(body)+'&tags=heart,gift&priority=4',{mode:'no-cors',cache:'no-store'})
+          .catch(e=>{throw new Error(err+' / '+e.message)})}}
     (st[c.id]=st[c.id]||[]).push(Date.now());save();render();
     mode='done';dT.textContent='¡Cupón canjeado! ♥';dP.textContent='"'+c.t+'" ya es tuyo. Prepárate…';dM.style.display='none';dNo.style.display='none';dOk.disabled=false;dOk.textContent='¡Yupi!';dOk.focus();
   }catch(err){
