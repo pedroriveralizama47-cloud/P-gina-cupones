@@ -32,7 +32,7 @@ h1{font-size:clamp(18px,5vw,30px);line-height:1.4;margin:0 0 12px;color:#ffd1e3;
 <header>
   <div class="hearts px">♥ ♥ ♥</div>
   <h1 class="px">Cupones de Amor</h1>
-  <p class="sub">Para Carlita, mi wawita. Cada cupón es una promesa. Elige uno y canjéalo cuando quieras.</p>
+  <p class="sub">Para Carlita, mi wawita. Cada cupón es una promesa. Elige uno, canjéalo y a Pedrito le llega el aviso al tiro.</p>
   <span class="count px" id="count"></span>
 </header>
 
@@ -89,16 +89,16 @@ const RESET_PIN = '2512';   // código secreto para reiniciar los cupones (cámb
 const CUPONES = [
   {id:'abrazo',  t:'Abrazo de 5 minutos', d:'Un abrazo largo, apretadito y sin apuro.', u:3},
   {id:'masaje',  t:'Masaje de espalda', d:'Masajito relajante, con todo el cariño.', u:2},
-  {id:'peli',    t:'Peli en casita', d:'Tú eliges la peli y la vemos acurrucaditos.', u:1},
+  {id:'peli',    t:'Peli en casita', d:'Tú eliges la peli y la vemos acurrucaditos.', u:2},
   {id:'cine',    t:'Día de cine', d:'Vamos al cine a ver la película que tú quieras, con cabritas incluidas.', u:1},
   {id:'cita',    t:'Cita sorpresa', d:'Yo planeo todo, tú solo te preparas.', u:1},
   {id:'desayuno',t:'Desayuno en la cama', d:'Te despierto con desayuno y besitos.', u:1},
   {id:'comida',  t:'Te cocino tu favorita', d:'Tu comida favorita, hecha por mí con amor.', u:1},
   {id:'salida',  t:'Salida a comer', d:'Vamos a comer lo que tú quieras, invito yo.', u:1},
-  {id:'mimos',   t:'Tarde de mimos', d:'Una tarde entera de regaloneo.', u:2},
-  {id:'serie',   t:'Maratón de anime', d:'Tú eliges el anime y lo vemos juntitos.', u:3},
+  {id:'mimos',   t:'Tarde de mimos', d:'Una tarde entera de regaloneo, sin celular.', u:2},
+  {id:'serie',   t:'Maratón de anime', d:'Tú eliges el anime y lo vemos juntitos.', u:1},
   {id:'razon',   t:'Tienes la razón', d:'Úsalo en cualquier discusión y ganas automáticamente.', u:1},
-  {id:'perdon',  t:'Perdón express', d:'Para enojitos chiquititos (nada grave): se arregla al instante con un abrazo.', u:1},
+  {id:'perdon',  t:'Perdón express', d:'Termina cualquier enojo al instante con un abrazo.', u:2},
   {id:'regalo',  t:'Regalo sorpresa', d:'Un regalito sorpresa elegido con mucho cariño, solo para ti.', u:1},
   {id:'deseo',   t:'Deseo libre', d:'Lo que tú quieras (dentro de lo posible, jaja).', u:1},
 ];
@@ -126,7 +126,7 @@ let cur=null,mode='redeem';
 function open(t,p,okTxt,showMsg,pin){dT.textContent=t;dP.textContent=p;dOk.textContent=okTxt;dOk.disabled=false;dM.style.display=showMsg?'':'none';dM.value='';dPin.style.display=pin?'':'none';dPin.value='';dNo.style.display='';ov.classList.add('show');(pin?dPin:showMsg?dM:dOk).focus()}
 function close(){ov.classList.remove('show');cur=null}
 list.addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;cur=CUPONES.find(c=>c.id===b.dataset.id);mode='redeem';
-  open('¿Canjear este cupón?','"'+cur.t+'"','¡Canjear!',true)});
+  open('¿Canjear este cupón?','"'+cur.t+'" — a Pedrito le llegará un aviso.','¡Canjear!',true)});
 dNo.addEventListener('click',close);
 ov.addEventListener('click',e=>{if(e.target===ov)close()});
 dPin.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();dOk.click()}});
@@ -139,23 +139,13 @@ dOk.addEventListener('click',async()=>{
     st={};save();render();mode='done';dT.textContent='¡Cupones recargados! ♥';dP.textContent='Todos los cupones están disponibles otra vez.';dPin.style.display='none';dNo.style.display='none';dOk.textContent='¡Yupi!';dOk.focus();return}
   const c=cur,msg=dM.value.trim();dOk.disabled=true;dOk.textContent='Enviando…';
   try{
-    const title='💌 Carlita canjeó un cupón',body='🎟 '+c.t+(msg?'\n\n💬 "'+msg+'"':'');
-    let err='';
-    // 1) forma simple: POST al tema con título en la URL (sin encabezados especiales)
-    try{const r=await fetch(NTFY_SERVER+'/'+encodeURIComponent(NTFY_TOPIC)+'?title='+encodeURIComponent(title)+'&tags=heart,gift&priority=4',{method:'POST',body});
-      if(!r.ok)throw new Error('HTTP '+r.status)}
-    catch(e1){err=e1.message;
-      // 2) respaldo: JSON al servidor raíz
-      try{const r2=await fetch(NTFY_SERVER+'/',{method:'POST',body:JSON.stringify({topic:NTFY_TOPIC,title,message:body,tags:['heart','gift'],priority:4})});
-        if(!r2.ok)throw new Error('HTTP '+r2.status)}
-      catch(e2){err+=' / '+e2.message;
-        // 3) último recurso: envío "a ciegas" (no-cors), que el navegador no bloquea por seguridad
-        await fetch(NTFY_SERVER+'/'+encodeURIComponent(NTFY_TOPIC)+'/publish?title='+encodeURIComponent(title)+'&message='+encodeURIComponent(body)+'&tags=heart,gift&priority=4',{mode:'no-cors',cache:'no-store'})
-          .catch(e=>{throw new Error(err+' / '+e.message)})}}
+    // JSON al servidor raíz: evita encabezados especiales y acepta emojis
+    const r=await fetch(NTFY_SERVER+'/',{method:'POST',body:JSON.stringify({topic:NTFY_TOPIC,title:'💌 Carlita canjeó un cupón',message:'🎟 '+c.t+(msg?'\n\n💬 "'+msg+'"':''),tags:['heart','gift'],priority:4})});
+    if(!r.ok)throw new Error(r.status);
     (st[c.id]=st[c.id]||[]).push(Date.now());save();render();
-    mode='done';dT.textContent='¡Cupón canjeado! ♥';dP.textContent='"'+c.t+'" ya es tuyo. Prepárate…';dM.style.display='none';dNo.style.display='none';dOk.disabled=false;dOk.textContent='¡Yupi!';dOk.focus();
+    mode='done';dT.textContent='¡Cupón canjeado! ♥';dP.textContent='Pedrito ya recibió el aviso de "'+c.t+'". Prepárate…';dM.style.display='none';dNo.style.display='none';dOk.disabled=false;dOk.textContent='¡Yupi!';dOk.focus();
   }catch(err){
-    dOk.disabled=false;dOk.textContent='Intentar otra vez';dP.textContent='No se pudo canjear. Revisa tu internet e inténtalo de nuevo (el cupón sigue disponible). Código: '+(err&&err.message||err);
+    dOk.disabled=false;dOk.textContent='Intentar otra vez';dP.textContent='No se pudo avisar a Pedrito. Revisa tu internet e inténtalo de nuevo (el cupón sigue disponible).';
   }
 });
 }
