@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
 <title>Cupones de Amor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
@@ -113,13 +114,19 @@ async function sendTelegram(text){
   const j=await r.json().catch(()=>({}));if(!j.ok)throw new Error('Telegram: '+(j.description||'HTTP '+r.status));
 }
 async function sendNtfy(title,body){
-  let err='';
-  try{const r=await fetch(NTFY_SERVER+'/'+encodeURIComponent(NTFY_TOPIC)+'?title='+encodeURIComponent(title)+'&tags=heart,gift&priority=4',{method:'POST',body});if(!r.ok)throw new Error('HTTP '+r.status)}
-  catch(e1){err=e1.message;
-    try{const r2=await fetch(NTFY_SERVER+'/',{method:'POST',body:JSON.stringify({topic:NTFY_TOPIC,title,message:body,tags:['heart','gift'],priority:4})});if(!r2.ok)throw new Error('HTTP '+r2.status)}
-    catch(e2){throw new Error('ntfy: '+err+' / '+e2.message)}}
+  const base=NTFY_SERVER+'/'+encodeURIComponent(NTFY_TOPIC);
+  // 1) igual que abrir el enlace en el navegador: navegación invisible, sin decir desde qué página viene
+  try{await new Promise((ok,no)=>{
+    const f=document.createElement('iframe');f.style.display='none';f.referrerPolicy='no-referrer';
+    const t=setTimeout(()=>{f.remove();no(new Error('sin respuesta'))},10000);
+    f.onload=()=>{clearTimeout(t);setTimeout(()=>f.remove(),1500);ok()};
+    f.src=base+'/publish?title='+encodeURIComponent(title)+'&message='+encodeURIComponent(body)+'&tags=heart,gift&priority=4&_='+Date.now();
+    document.body.appendChild(f)});return}
+  catch(e1){
+    // 2) respaldo: envío directo sin referencia
+    const r=await fetch(base+'?title='+encodeURIComponent(title)+'&tags=heart,gift&priority=4',{method:'POST',body,referrerPolicy:'no-referrer'}).catch(e=>{throw new Error('ntfy: '+e1.message+' / '+e.message)});
+    if(!r.ok)throw new Error('ntfy: HTTP '+r.status)}
 }
-
 const KEY='cupones-carlita-v1';
 let st={};try{st=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
