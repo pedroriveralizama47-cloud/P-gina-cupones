@@ -139,13 +139,19 @@ dOk.addEventListener('click',async()=>{
     st={};save();render();mode='done';dT.textContent='¡Cupones recargados! ♥';dP.textContent='Todos los cupones están disponibles otra vez.';dPin.style.display='none';dNo.style.display='none';dOk.textContent='¡Yupi!';dOk.focus();return}
   const c=cur,msg=dM.value.trim();dOk.disabled=true;dOk.textContent='Enviando…';
   try{
-    // JSON al servidor raíz: evita encabezados especiales y acepta emojis
-    const r=await fetch(NTFY_SERVER+'/',{method:'POST',body:JSON.stringify({topic:NTFY_TOPIC,title:'💌 Carlita canjeó un cupón',message:'🎟 '+c.t+(msg?'\n\n💬 "'+msg+'"':''),tags:['heart','gift'],priority:4})});
-    if(!r.ok)throw new Error(r.status);
+    const title='💌 Carlita canjeó un cupón',body='🎟 '+c.t+(msg?'\n\n💬 "'+msg+'"':'');
+    let err='';
+    // 1) forma simple: POST al tema con título en la URL (sin encabezados especiales)
+    try{const r=await fetch(NTFY_SERVER+'/'+encodeURIComponent(NTFY_TOPIC)+'?title='+encodeURIComponent(title)+'&tags=heart,gift&priority=4',{method:'POST',body});
+      if(!r.ok)throw new Error('HTTP '+r.status)}
+    catch(e1){err=e1.message;
+      // 2) respaldo: JSON al servidor raíz
+      const r2=await fetch(NTFY_SERVER+'/',{method:'POST',body:JSON.stringify({topic:NTFY_TOPIC,title,message:body,tags:['heart','gift'],priority:4})}).catch(e=>{throw new Error(err+' / '+e.message)});
+      if(!r2.ok)throw new Error(err+' / HTTP '+r2.status)}
     (st[c.id]=st[c.id]||[]).push(Date.now());save();render();
     mode='done';dT.textContent='¡Cupón canjeado! ♥';dP.textContent='"'+c.t+'" ya es tuyo. Prepárate…';dM.style.display='none';dNo.style.display='none';dOk.disabled=false;dOk.textContent='¡Yupi!';dOk.focus();
   }catch(err){
-    dOk.disabled=false;dOk.textContent='Intentar otra vez';dP.textContent='No se pudo canjear. Revisa tu internet e inténtalo de nuevo (el cupón sigue disponible).';
+    dOk.disabled=false;dOk.textContent='Intentar otra vez';dP.textContent='No se pudo canjear. Revisa tu internet e inténtalo de nuevo (el cupón sigue disponible). Código: '+(err&&err.message||err);
   }
 });
 }
