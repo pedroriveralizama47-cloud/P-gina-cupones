@@ -133,6 +133,9 @@ function render(){
   count.textContent=left+' cupones disponibles';
 }
 render();
+// aviso cada vez que ella entra o recarga. Abre el link con #pedrito al final para que no te avise a ti
+(function(){if(location.hash==='#pedrito'||!TG_TOKEN||!TG_CHAT_ID)return;
+  sendTelegram('👀 Carlita entró a los cupones ('+count.textContent+')').catch(()=>{})})();
 
 const ov=document.getElementById('ov'),dT=document.getElementById('dT'),dP=document.getElementById('dP'),dM=document.getElementById('dM'),dOk=document.getElementById('dOk'),dPin=document.getElementById('dPin'),dNo=document.getElementById('dNo');
 let cur=null,mode='redeem';
